@@ -9,86 +9,149 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#222;--bar:#2e2e2e;--ink:#eee;--btn:#f2efe8;--btnt:#111}}
 :root[data-theme="dark"]{--bg:#222;--bar:#2e2e2e;--ink:#eee;--btn:#f2efe8;--btnt:#111}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;padding:8px 8px 170px}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;padding:8px 8px 90px}
 #stage{position:relative;width:100%;max-width:900px;margin:0 auto;background:#fff;line-height:0}
 #cv{width:100%;height:auto;display:block}
 #hint{position:absolute;left:3%;top:18.76%;width:56%;height:23.6%;display:flex;align-items:center;justify-content:center;text-align:center;border:2px dashed #888;font:600 clamp(14px,3.6vw,26px)/1.3 Georgia,serif;color:#666;line-height:1.3;cursor:pointer}
-#bar{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid #8884;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;z-index:5}
-#bar .r{display:flex;gap:10px;align-items:center;font-size:14px}
-#bar label{display:flex;align-items:center;gap:6px;flex:1}
-#bar input[type=range]{flex:1;min-width:50px}
-button{font:600 16px system-ui,sans-serif;border:0;border-radius:12px;padding:13px 16px;background:var(--btn);color:var(--btnt);flex:1}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid #8884;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));display:grid;gap:6px;z-index:5}
+#bar .r{display:flex;gap:6px;align-items:center;font-size:13px}
+#bar label{display:flex;align-items:center;gap:4px;flex:1}
+#bar input[type=range]{flex:1;min-width:40px}
+#th{display:flex;gap:6px;overflow-x:auto}
+#th:empty{display:none}
+#th img{width:40px;height:40px;object-fit:cover;border-radius:6px;flex:none;opacity:.6}
+#th img.on{opacity:1;outline:2px solid var(--ink)}
+button{font:600 14px system-ui,sans-serif;border:0;border-radius:10px;padding:9px 10px;background:var(--btn);color:var(--btnt);flex:1}
 button.s{background:transparent;color:var(--ink);border:1px solid #8886}
-button:disabled{opacity:.5}
+#save{flex:2.4}
+button:disabled{opacity:.45}
 #ov{position:fixed;inset:0;background:#000e;z-index:9;display:none;flex-direction:column;align-items:center;gap:12px;padding:16px;overflow:auto;color:#fff;text-align:center;line-height:1.4}
-#ov img{max-width:100%;border-radius:4px}
+#ovimgs{display:grid;gap:14px;width:100%;max-width:600px}
+#ovimgs img{width:100%;border-radius:4px}
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="cv"></canvas><div id="hint">Toque aqui para<br>adicionar sua foto</div></div>
+<div id="stage"><canvas id="cv"></canvas><div id="hint">Toque aqui para<br>adicionar suas fotos</div></div>
 <div id="bar">
-<div class="r"><label>Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label><label>↔ <input type="range" id="px" min="0" max="100" value="50"></label><label>↕ <input type="range" id="py" min="0" max="100" value="50"></label></div>
-<div class="r"><button class="s" id="pick">📷 Escolher foto</button><button class="s" id="view" disabled>🖼 Ver imagem</button><button id="save" disabled>⬇ Salvar</button></div>
+<div id="th"></div>
+<div class="r" id="adj" hidden><label>Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label><label>↔ <input type="range" id="px" min="0" max="100" value="50"></label><label>↕ <input type="range" id="py" min="0" max="100" value="50"></label></div>
+<div class="r"><button class="s" id="add">＋ Fotos</button><button class="s" id="tg" disabled>⚙</button><button class="s" id="del" disabled>🗑</button><button class="s" id="view" disabled>🖼</button><button id="save" disabled>⬇ Salvar</button></div>
 </div>
-<input type="file" id="file" accept="image/*" hidden>
-<div id="ov"><div>Toque e segure na imagem e escolha “Salvar em Fotos”.</div><img id="ovimg" alt="Jornal"><button class="s" style="flex:0 0 auto;color:#fff" id="ovx">Fechar</button></div>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<div id="ov"><div>Toque e segure em cada imagem e escolha “Salvar em Fotos”.</div><div id="ovimgs"></div><button class="s" style="flex:0 0 auto;color:#fff" id="ovx">Fechar</button></div>
 <script>
 const BASE_SRC="jornal.jpg";
 const $=id=>document.getElementById(id);
 const W=1170,H=1652,S=2,SX=35,SY=310,SW=655,SH=390;
 const cv=$("cv");cv.width=W*S;cv.height=H*S;
 const ctx=cv.getContext("2d");
-let base=null,photo=null;
-function render(){
-  if(!base)return;
-  ctx.setTransform(S,0,0,S,0,0);
-  ctx.drawImage(base,0,0,W,H);
-  if(photo){
-    const z=+$("zoom").value,px=+$("px").value,py=+$("py").value;
-    const sc=Math.max(SW/photo.width,SH/photo.height)*z;
-    const dw=photo.width*sc,dh=photo.height*sc;
-    ctx.save();ctx.beginPath();ctx.rect(SX,SY,SW,SH);ctx.clip();
-    ctx.drawImage(photo,SX-(dw-SW)*px/100,SY-(dh-SH)*py/100,dw,dh);
-    ctx.restore();
-  }
-  prepare();
+const oc=document.createElement("canvas");oc.width=W*S;oc.height=H*S;
+const octx=oc.getContext("2d");
+let base=null,items=[],cur=-1,n=0,gen=0,tm=null;
+
+function draw(c,it){
+  c.setTransform(S,0,0,S,0,0);
+  c.drawImage(base,0,0,W,H);
+  if(!it)return;
+  const sc=Math.max(SW/it.img.width,SH/it.img.height)*it.z;
+  const dw=it.img.width*sc,dh=it.img.height*sc;
+  c.save();c.beginPath();c.rect(SX,SY,SW,SH);c.clip();
+  c.drawImage(it.img,SX-(dw-SW)*it.x/100,SY-(dh-SH)*it.y/100,dw,dh);
+  c.restore();
 }
-const b=new Image();b.onload=()=>{base=b;render();};b.src=BASE_SRC;
-["zoom","px","py"].forEach(i=>$(i).addEventListener("input",render));
-$("pick").onclick=()=>$("file").click();
+function status(){
+  const ok=items.length>0&&items.every(i=>i.file);
+  $("save").disabled=!ok;$("view").disabled=!ok;
+  $("save").textContent=!items.length?"⬇ Salvar":!ok?"Preparando…":items.length>1?"⬇ Salvar todas ("+items.length+")":"⬇ Salvar";
+}
+function pad(){document.body.style.paddingBottom=($("bar").offsetHeight+10)+"px";}
+function ui(){
+  const th=$("th");th.innerHTML="";
+  items.forEach((it,i)=>{
+    const im=document.createElement("img");im.src=it.src;if(i===cur)im.className="on";
+    im.onclick=()=>{cur=i;ui();};th.appendChild(im);
+  });
+  const it=items[cur];
+  $("hint").style.display=items.length?"none":"flex";
+  $("zoom").value=it?it.z:1;$("px").value=it?it.x:50;$("py").value=it?it.y:50;
+  $("del").disabled=!it;$("tg").disabled=!it;
+  if(!it)$("adj").hidden=true;
+  if(base)draw(ctx,it);
+  status();pad();
+}
+function schedule(){clearTimeout(tm);tm=setTimeout(prepare,350);}
+async function prepare(){
+  const my=++gen;
+  for(const it of items){
+    if(it.file)continue;
+    draw(octx,it);
+    const bl=await new Promise(r=>oc.toBlob(r,"image/jpeg",.95));
+    if(my!==gen)return;
+    it.file=new File([bl],"gaceta-madrilena-"+it.id+".jpg",{type:"image/jpeg"});
+  }
+  if(my===gen)status();
+}
+const b=new Image();b.onload=()=>{base=b;ui();};b.src=BASE_SRC;
+
+["zoom","px","py"].forEach(i=>$(i).addEventListener("input",()=>{
+  const it=items[cur];if(!it)return;
+  it.z=+$("zoom").value;it.x=+$("px").value;it.y=+$("py").value;
+  draw(ctx,it);it.file=null;status();schedule();
+}));
+$("add").onclick=()=>$("file").click();
 $("hint").onclick=()=>$("file").click();
 cv.addEventListener("click",e=>{
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
   if(x>=SX&&x<=SX+SW&&y>=SY&&y<=SY+SH)$("file").click();
 });
-$("file").addEventListener("change",e=>{
-  const f=e.target.files[0];if(!f)return;
-  const im=new Image();
-  im.onload=()=>{photo=im;$("zoom").value=1;$("px").value=50;$("py").value=50;$("hint").style.display="none";render();e.target.value="";};
-  im.src=URL.createObjectURL(f);
+$("tg").onclick=()=>{$("adj").hidden=!$("adj").hidden;pad();};
+$("del").onclick=()=>{
+  if(cur<0)return;
+  items.splice(cur,1);cur=Math.min(cur,items.length-1);
+  gen++;ui();schedule();
+};
+$("file").addEventListener("change",async e=>{
+  const fs=[...e.target.files];e.target.value="";
+  const first=items.length;
+  for(const f of fs){
+    await new Promise(res=>{
+      const im=new Image(),url=URL.createObjectURL(f);
+      im.onload=()=>{
+        const k=Math.min(1,2400/Math.max(im.width,im.height));
+        const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+        c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+        const t=document.createElement("canvas");t.width=t.height=84;
+        const s=Math.max(84/c.width,84/c.height);
+        t.getContext("2d").drawImage(c,(84-c.width*s)/2,(84-c.height*s)/2,c.width*s,c.height*s);
+        items.push({img:c,src:t.toDataURL("image/jpeg",.7),z:1,x:50,y:50,file:null,id:++n});
+        URL.revokeObjectURL(url);res();
+      };
+      im.onerror=res;im.src=url;
+    });
+  }
+  if(items.length>first){cur=first;ui();schedule();}
 });
 $("ovx").onclick=()=>{$("ov").style.display="none";};
-let rdy=null,tm=null;
-function prepare(){
-  if(!photo)return;
-  $("save").disabled=true;$("view").disabled=true;$("save").textContent="Preparando…";rdy=null;
-  clearTimeout(tm);
-  tm=setTimeout(()=>cv.toBlob(bl=>{
-    const fr=new FileReader();
-    fr.onload=()=>{rdy={file:new File([bl],"gaceta-madrilena.jpg",{type:"image/jpeg"}),url:fr.result};$("save").disabled=false;$("view").disabled=false;$("save").textContent="⬇ Salvar";};
-    fr.readAsDataURL(bl);
-  },"image/jpeg",.95),350);
+async function showOv(){
+  const box=$("ovimgs");box.innerHTML="";
+  for(const it of items){
+    const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(it.file);});
+    const im=new Image();im.src=url;box.appendChild(im);
+  }
+  $("ov").style.display="flex";
 }
-function showOv(){if(!rdy)return;$("ovimg").src=rdy.url;$("ov").style.display="flex";}
 $("view").onclick=showOv;
 $("save").onclick=()=>{
-  if(!rdy)return;
-  const f=rdy.file;
-  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
-    navigator.share({files:[f]}).catch(e=>{if(!e||e.name!=="AbortError")showOv();});
+  if(!items.length||!items.every(i=>i.file))return;
+  const fs=items.map(i=>i.file);
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:fs})){
+    navigator.share({files:fs}).catch(e=>{if(!e||e.name!=="AbortError")showOv();});
   }else showOv();
 };
+addEventListener("resize",pad);
 </script>
 </body>
 </html>
+
