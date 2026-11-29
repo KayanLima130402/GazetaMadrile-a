@@ -1,90 +1,94 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Folha Madrid</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Folha Madrid">
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>La Gaceta Madrileña</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f4f1ea;--fg:#1c1c1c;--card:#fff;--ac:#1c1c1c;--ac-fg:#fff;--bd:#d6d1c4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1b1a;--fg:#eee;--card:#262625;--ac:#eee;--ac-fg:#111;--bd:#444}}
-:root[data-theme="dark"]{--bg:#1b1b1a;--fg:#eee;--card:#262625;--ac:#eee;--ac-fg:#111;--bd:#444}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,'Times New Roman',serif;padding:14px}
-h1{font-size:22px;margin:0 0 4px}p.s{margin:0 0 12px;font-size:14px;opacity:.75;font-family:system-ui,sans-serif}
-.w{max-width:960px;margin:auto;font-family:system-ui,sans-serif}
-canvas{max-width:560px;margin:auto;width:100%;height:auto;display:block;border:1px solid var(--bd);border-radius:6px;touch-action:none;cursor:grab;background:#fff}
-.b{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-top:12px}
-.r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
-button,label.f{background:var(--ac);color:var(--ac-fg);border:0;border-radius:8px;padding:10px 14px;font-size:14px;cursor:pointer}
-button.o,label.f.o{background:transparent;color:var(--fg);border:1px solid var(--bd)}
-button.on{outline:2px solid var(--fg)}
-input[type=file]{display:none}input[type=range]{flex:1;min-width:120px}
-small{opacity:.7}img.t{height:48px;border-radius:4px;border:2px solid transparent;cursor:pointer}img.t.on{border-color:var(--fg)}#pr{display:none}@page{size:portrait;margin:0}@media print{body{padding:0;background:#fff}.w{display:none}#pr{display:block}#pr img{display:block;max-width:100%;max-height:100vh;margin:0 auto;page-break-after:always}}
-</style></head><body><div class="w">
-<h1>Madrid · Foto na folha em branco</h1>
-<p class="s">Cada foto é encaixada no espaço certo de uma folha em branco. Arraste para enquadrar e baixe em JPG ou PDF.</p>
-<canvas id="c" width="1800" height="2400"></canvas>
-<div class="b">
-<div class="r"><b>Layout:</b>
-<button class="o on" id="l1">1 foto</button><button class="o" id="lb">Várias (1 folha por foto)</button></div>
-<div class="r" id="slots"></div>
-<div class="r"><span>Zoom</span><input type="range" id="z" min="1" max="3" step="0.01" value="1"><small id="sel"></small></div>
-<small>Toque/clique numa foto para selecioná-la e arraste para reposicionar.</small>
+:root{box-sizing:border-box;--bg:#e6e3dc;--bar:#fff;--ink:#1a1a1a;--btn:#1a1a1a;--btnt:#fff;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#222;--bar:#2e2e2e;--ink:#eee;--btn:#f2efe8;--btnt:#111}}
+:root[data-theme="dark"]{--bg:#222;--bar:#2e2e2e;--ink:#eee;--btn:#f2efe8;--btnt:#111}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;padding:8px 8px 170px}
+#stage{position:relative;width:100%;max-width:900px;margin:0 auto;background:#fff;line-height:0}
+#cv{width:100%;height:auto;display:block}
+#hint{position:absolute;left:3%;top:18.76%;width:56%;height:23.6%;display:flex;align-items:center;justify-content:center;text-align:center;border:2px dashed #888;font:600 clamp(14px,3.6vw,26px)/1.3 Georgia,serif;color:#666;line-height:1.3;cursor:pointer}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid #8884;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;z-index:5}
+#bar .r{display:flex;gap:10px;align-items:center;font-size:14px}
+#bar label{display:flex;align-items:center;gap:6px;flex:1}
+#bar input[type=range]{flex:1;min-width:50px}
+button{font:600 16px system-ui,sans-serif;border:0;border-radius:12px;padding:13px 16px;background:var(--btn);color:var(--btnt);flex:1}
+button.s{background:transparent;color:var(--ink);border:1px solid #8886}
+button:disabled{opacity:.5}
+#ov{position:fixed;inset:0;background:#000e;z-index:9;display:none;flex-direction:column;align-items:center;gap:12px;padding:16px;overflow:auto;color:#fff;text-align:center;line-height:1.4}
+#ov img{max-width:100%;border-radius:4px}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas><div id="hint">Toque aqui para<br>adicionar sua foto</div></div>
+<div id="bar">
+<div class="r"><label>Zoom <input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label><label>↔ <input type="range" id="px" min="0" max="100" value="50"></label><label>↕ <input type="range" id="py" min="0" max="100" value="50"></label></div>
+<div class="r"><button class="s" id="pick">📷 Escolher foto</button><button class="s" id="view" disabled>🖼 Ver imagem</button><button id="save" disabled>⬇ Salvar</button></div>
 </div>
-<div class="b"><div class="r">
-<button id="sv">Salvar na galeria</button><button id="j" class="o">Baixar JPG</button><button id="p">Baixar PDF</button>
-<button id="pt">Imprimir</button><button class="o" id="rs">Limpar fotos</button></div></div>
-</div><div id="pr"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="ov"><div>Toque e segure na imagem e escolha “Salvar em Fotos”.</div><img id="ovimg" alt="Jornal"><button class="s" style="flex:0 0 auto;color:#fff" id="ovx">Fechar</button></div>
 <script>
-const FR={x:54,y:450,w:1086,h:660},PW=1800,PH=2400;
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let mode=1,cur=0;const S=[{},{}],B=[];
+const BASE_SRC="jornal.jpg";
 const $=id=>document.getElementById(id);
-const cs=()=>(mode=='b'?B[cur]:S[cur])||{};
-function rects(){return[FR]}
-function geo(s,r){const k=Math.max(r.w/s.img.width,r.h/s.img.height)*s.z,w=s.img.width*k,h=s.img.height*k;
-const mx=(w-r.w)/2,my=(h-r.h)/2;s.ox=Math.max(-mx,Math.min(mx,s.ox));s.oy=Math.max(-my,Math.min(my,s.oy));
-return{x:r.x+(r.w-w)/2+s.ox,y:r.y+(r.h-h)/2+s.oy,w,h}}
-function render(list,guides){ctx.fillStyle='#fff';ctx.fillRect(0,0,PW,PH);
-rects().forEach((r,i)=>{ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(r.x,r.y,r.w,r.h);
-const s=list[i]||{};if(s.img){const g=geo(s,r);ctx.drawImage(s.img,g.x,g.y,g.w,g.h)}else if(guides){ctx.setLineDash([14,10]);ctx.strokeStyle='#aaa';ctx.lineWidth=3;ctx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4);ctx.setLineDash([]);ctx.fillStyle='#999';ctx.font='42px sans-serif';ctx.textAlign='center';ctx.fillText('Sua foto aqui',r.x+r.w/2,r.y+r.h/2)}
-ctx.restore();
-})}
-function draw(){render(mode=='b'?[B[cur]]:S,true)}
-function pages(){const q=()=>cv.toDataURL('image/jpeg',.95);let o=[];
-if(mode=='b')B.forEach(b=>{render([b],false);o.push(q())});else{render(S,false);o.push(q())}draw();return o}
-function ui(){const sl=$('slots');sl.innerHTML='';
-if(mode=='b'){const l=document.createElement('label');l.className='f';l.innerHTML='Escolher várias fotos<input type="file" accept="image/*" multiple>';
-l.querySelector('input').onchange=e=>loadMany([...e.target.files]);sl.append(l);
-B.forEach((b,i)=>{const t=document.createElement('img');t.src=b.img.src;t.className='t'+(i==cur?' on':'');t.onclick=()=>{cur=i;ui()};sl.append(t)})}
-else for(let i=0;i<mode;i++){const l=document.createElement('label');l.className='f'+(S[i].img?' o':'');
-l.innerHTML=(S[i].img?'Trocar foto ':'Enviar foto ')+(mode>1?i+1:'')+'<input type="file" accept="image/*">';
-l.querySelector('input').onchange=e=>load(e.target.files[0],i);sl.append(l)}
-['1','b'].forEach(m=>$('l'+m).classList.toggle('on',String(mode)==m));
-$('sel').textContent=mode==2?'Foto selecionada: '+(cur+1):mode=='b'&&B.length?'Folha '+(cur+1)+' de '+B.length:'';
-$('z').value=cs().z||1;draw()}
-const rd=f=>new Promise((s,j)=>{const r=new FileReader();r.onload=()=>s(r.result);r.onerror=j;r.readAsDataURL(f)});
-const BAD=()=>alert('Não consegui abrir esta foto. Se for HEIC/HEIF, converta para JPG (ou tire um print dela) e tente de novo.');
-function load(f,i){if(!f)return;const im=new Image();im.onload=()=>{S[i]={img:im,z:1,ox:0,oy:0};cur=i;ui()};im.onerror=BAD;rd(f).then(u=>{im.src=u}).catch(BAD)}
-function loadMany(fs){let n=0,ok=0;const st=B.length;const fin=()=>{if(++n==fs.length&&ok){cur=st;ui()}};fs.forEach(f=>{const im=new Image();im.onload=()=>{B.push({img:im,z:1,ox:0,oy:0});ok++;fin()};im.onerror=()=>{BAD();fin()};rd(f).then(u=>{im.src=u}).catch(()=>im.onerror())})}
-const setMode=m=>{mode=m;cur=0;ui()};
-$('l1').onclick=()=>setMode(1);$('lb').onclick=()=>setMode('b');
-$('z').oninput=e=>{if(cs().img){cs().z=+e.target.value;draw()}};
-$('rs').onclick=()=>{S[0]={};S[1]={};B.length=0;cur=0;ui()};
-let drag=null;
-function pt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*PW/b.width,y:(e.clientY-b.top)*PH/b.height}}
-cv.onpointerdown=e=>{const p=pt(e);rects().forEach((r,i)=>{if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h){if(mode==2)cur=i;drag=p;cv.setPointerCapture(e.pointerId);if(mode==2)ui()}})};
-cv.onpointermove=e=>{if(!drag||!cs().img)return;const p=pt(e);cs().ox+=p.x-drag.x;cs().oy+=p.y-drag.y;drag=p;draw()};
-cv.onpointerup=()=>drag=null;
-const none=()=>{const p=pages();if(mode=='b'?!B.length:!S[0].img&&!S[1].img){alert('Envie pelo menos uma foto.');return null}return p};
-$('j').onclick=()=>{const p=none();if(p)p.forEach((u,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=u;a.download='madrid-folha-'+(i+1)+'.jpg';a.click()},i*400))};
-$('p').onclick=()=>{const p=none();if(!p)return;const{jsPDF}=window.jspdf,d=new jsPDF({orientation:'portrait',unit:'px',format:[PW,PH]});
-p.forEach((u,i)=>{if(i)d.addPage([PW,PH],'portrait');d.addImage(u,'JPEG',0,0,PW,PH)});d.save('madrid-folha.pdf')};
-const d2b=u=>{const a=u.split(','),m=a[0].match(/:(.*?);/)[1],b=atob(a[1]),n=new Uint8Array(b.length);for(let i=0;i<b.length;i++)n[i]=b.charCodeAt(i);return new Blob([n],{type:m})};
-$('sv').onclick=async()=>{const p=none();if(!p)return;
-try{const fs=p.map((u,i)=>new File([d2b(u)],'madrid-folha-'+(i+1)+'.jpg',{type:'image/jpeg'}));if(navigator.canShare&&navigator.canShare({files:fs})){await navigator.share({files:fs});return}}catch(e){if(e&&e.name=='AbortError')return}
-p.forEach((u,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=u;a.download='madrid-folha-'+(i+1)+'.jpg';a.click()},i*400));
-alert('Seu navegador não abriu a folha de compartilhar. O JPG foi baixado: abra-o em Arquivos, toque em Compartilhar e escolha Salvar imagem.')};
-$('pt').onclick=()=>{const p=none();if(!p)return;const box=$('pr');box.innerHTML='';let n=0;
-p.forEach(u=>{const im=new Image();im.onload=()=>{if(++n==p.length)setTimeout(doPrint,100)};im.src=u;box.append(im)})};
-function doPrint(){let ok=false;window.addEventListener('beforeprint',()=>ok=true,{once:true});try{window.print()}catch(e){}
-setTimeout(()=>{if(ok)return;let m=$('msg');if(!m){m=document.createElement('div');m.id='msg';m.style.cssText='margin-top:10px;font-size:14px';$('pt').parentNode.after(m)}m.innerHTML='A impressão direta não abriu neste ambiente. <button id="pf">Baixar PDF para imprimir</button>';$('pf').onclick=()=>$('p').click()},900)}
-ui();
-
-</script></body></html>
+const W=1170,H=1652,S=2,SX=35,SY=310,SW=655,SH=390;
+const cv=$("cv");cv.width=W*S;cv.height=H*S;
+const ctx=cv.getContext("2d");
+let base=null,photo=null;
+function render(){
+  if(!base)return;
+  ctx.setTransform(S,0,0,S,0,0);
+  ctx.drawImage(base,0,0,W,H);
+  if(photo){
+    const z=+$("zoom").value,px=+$("px").value,py=+$("py").value;
+    const sc=Math.max(SW/photo.width,SH/photo.height)*z;
+    const dw=photo.width*sc,dh=photo.height*sc;
+    ctx.save();ctx.beginPath();ctx.rect(SX,SY,SW,SH);ctx.clip();
+    ctx.drawImage(photo,SX-(dw-SW)*px/100,SY-(dh-SH)*py/100,dw,dh);
+    ctx.restore();
+  }
+  prepare();
+}
+const b=new Image();b.onload=()=>{base=b;render();};b.src=BASE_SRC;
+["zoom","px","py"].forEach(i=>$(i).addEventListener("input",render));
+$("pick").onclick=()=>$("file").click();
+$("hint").onclick=()=>$("file").click();
+cv.addEventListener("click",e=>{
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  if(x>=SX&&x<=SX+SW&&y>=SY&&y<=SY+SH)$("file").click();
+});
+$("file").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  const im=new Image();
+  im.onload=()=>{photo=im;$("zoom").value=1;$("px").value=50;$("py").value=50;$("hint").style.display="none";render();e.target.value="";};
+  im.src=URL.createObjectURL(f);
+});
+$("ovx").onclick=()=>{$("ov").style.display="none";};
+let rdy=null,tm=null;
+function prepare(){
+  if(!photo)return;
+  $("save").disabled=true;$("view").disabled=true;$("save").textContent="Preparando…";rdy=null;
+  clearTimeout(tm);
+  tm=setTimeout(()=>cv.toBlob(bl=>{
+    const fr=new FileReader();
+    fr.onload=()=>{rdy={file:new File([bl],"gaceta-madrilena.jpg",{type:"image/jpeg"}),url:fr.result};$("save").disabled=false;$("view").disabled=false;$("save").textContent="⬇ Salvar";};
+    fr.readAsDataURL(bl);
+  },"image/jpeg",.95),350);
+}
+function showOv(){if(!rdy)return;$("ovimg").src=rdy.url;$("ov").style.display="flex";}
+$("view").onclick=showOv;
+$("save").onclick=()=>{
+  if(!rdy)return;
+  const f=rdy.file;
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f]}).catch(e=>{if(!e||e.name!=="AbortError")showOv();});
+  }else showOv();
+};
+</script>
+</body>
+</html>
